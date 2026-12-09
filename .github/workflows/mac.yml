@@ -54,7 +54,7 @@ jobs:
         echo "CMAKE_PREFIX_PATH=$GITHUB_WORKSPACE\vcpkg\installed\arm64-osx-release" >> "$GITHUB_ENV"
 
     - name: Build and Tests
-      uses: tesseract-robotics/colcon-action@v15
+      uses: tesseract-robotics/colcon-action@v17
       with:
         ccache-prefix: macos
         rosdep-enabled: false
