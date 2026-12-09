@@ -102,6 +102,11 @@ target_compile_definitions(
           PLUGINS_ADD="${PROJECT_NAME}_test_plugin_add")
 target_clang_tidy(${PROJECT_NAME}_plugin_loader_image_location_unit ENABLE ${ENABLE_CLANG_TIDY})
 target_cxx_version(${PROJECT_NAME}_plugin_loader_image_location_unit PUBLIC VERSION 17)
+target_code_coverage(
+  ${PROJECT_NAME}_plugin_loader_image_location_unit
+  PRIVATE
+  ALL
+  ENABLE ${ENABLE_CODE_COVERAGE})
 add_gtest_discover_tests(${PROJECT_NAME}_plugin_loader_image_location_unit)
 add_dependencies(${PROJECT_NAME}_plugin_loader_image_location_unit ${PROJECT_NAME}_test_plugin_multiply
                  ${PROJECT_NAME}_test_plugin_add)

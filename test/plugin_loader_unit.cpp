@@ -637,6 +637,53 @@ TEST(BoostPluginLoaderUnit, LoaderSelfAssignmentKeepsState)  // NOLINT
   EXPECT_NEAR(plugin->multiply(5, 5), 25, 1e-8);
 }
 
+TEST(BoostPluginLoaderUnit, LoaderAssignmentTakesOtherState)  // NOLINT
+{
+  using boost_plugin_loader::LibraryRegistry;
+  using boost_plugin_loader::LoadedLibrary;
+  using boost_plugin_loader::PluginLoader;
+  using boost_plugin_loader::TestPluginMultiply;
+
+  // multiply(5, 5) is exact in double; the tolerance only guards the comparison
+  constexpr double MULTIPLY_TOLERANCE = 1e-8;
+
+  auto registry_a = std::make_shared<LibraryRegistry>();
+  const PluginLoader loader_a = multiplyLoader(registry_a);
+  loader_a.createInstance<TestPluginMultiply>(getSymbolName());
+  const std::optional<LoadedLibrary> entry = registry_a->find(multiplyLibraryKey());
+  ASSERT_TRUE(entry.has_value());
+  const std::vector<std::string> search_paths = loader_a.search_paths;
+  const std::vector<std::string> search_libraries = loader_a.search_libraries;
+
+  // Copy assignment takes the other loader's registry, search lists and view, and leaves the other loader unchanged.
+  auto registry_b = std::make_shared<LibraryRegistry>();
+  PluginLoader loader_b(registry_b);
+  loader_b.search_paths.emplace_back("does_not_exist");
+  loader_b = loader_a;
+  EXPECT_EQ(loader_b.registry(), registry_a);
+  EXPECT_EQ(loader_b.search_paths, search_paths);
+  EXPECT_EQ(loader_b.search_libraries, search_libraries);
+  EXPECT_EQ(libraryObject(loader_b), entry->library.get());
+  EXPECT_FALSE(registry_b->find(multiplyLibraryKey()).has_value());
+
+  EXPECT_EQ(loader_a.registry(), registry_a);
+  EXPECT_EQ(loader_a.search_paths, search_paths);
+  EXPECT_EQ(loader_a.search_libraries, search_libraries);
+  EXPECT_EQ(libraryObject(loader_a), entry->library.get());
+
+  // Move assignment takes the same state from the moved-from loader.
+  auto registry_c = std::make_shared<LibraryRegistry>();
+  PluginLoader loader_c(registry_c);
+  loader_c = std::move(loader_b);
+  EXPECT_EQ(loader_c.registry(), registry_a);
+  EXPECT_EQ(loader_c.search_paths, search_paths);
+  EXPECT_EQ(loader_c.search_libraries, search_libraries);
+  EXPECT_EQ(libraryObject(loader_c), entry->library.get());
+  EXPECT_FALSE(registry_c->find(multiplyLibraryKey()).has_value());
+  auto plugin = loader_c.createInstance<TestPluginMultiply>(getSymbolName());
+  EXPECT_NEAR(plugin->multiply(5, 5), 25, MULTIPLY_TOLERANCE);
+}
+
 TEST(BoostPluginLoaderUnit, LoaderViewKeepsRegistryLibraryAlive)  // NOLINT
 {
   using boost_plugin_loader::LibraryRegistry;

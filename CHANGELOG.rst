@@ -26,7 +26,11 @@ Forthcoming
   imageLocation() makes the same handle comparison from the newest image, where a just-loaded library sits, and returns
   dyld's own name for the image (so a DYLD_LIBRARY_PATH remap is reported as mapped, never as requested). It throws
   ImageNotFoundError when no image matches. The registry uses it on a miss. Other platforms return location(), which
-  resolves the handle directly. Its natural home is Boost.DLL's macOS path_from_handle.
+  resolves the handle directly, and throw ImageNotFoundError for a library that is not loaded. Its natural home is
+  Boost.DLL's macOS path_from_handle.
+* Handle self-assignment in PluginLoader copy and move assignment
+  Both operators lock this loader's and the other loader's mutex together, so assigning a loader to itself locked one
+  mutex twice and hung. Both now return early on self-assignment.
 
 0.5.0 (2026-10-30)
 ------------------
